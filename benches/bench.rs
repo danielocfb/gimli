@@ -48,6 +48,36 @@ fn bench_reading_leb128_unsigned(b: &mut test::Bencher) {
     });
 }
 
+#[bench]
+fn bench_reading_leb128_u16(b: &mut test::Bencher) {
+    #[rustfmt::skip]
+    let data = [
+        (&[2][..], 2),
+        (&[0x7f][..], 0x7f),
+        (&[0x80, 1][..], 0x80),
+        (&[0x81, 1][..], 0x81),
+        (&[0x82, 1][..], 0x82),
+        (&[0xff, 0x7f][..], 0x3fff),
+        (&[0x80, 0x80, 1][..], 0x4000),
+        (&[0xff, 0xff, 1][..], 0x7fff),
+        (&[0xff, 0xff, 3][..], 0xffff),
+    ];
+
+    for (data, expected) in data {
+         let mut slice = test::black_box(EndianSlice::new(data, gimli::NativeEndian));
+        let v = leb128::read::u16(&mut slice).unwrap();
+        assert_eq!(v, expected);
+    }
+
+    let () = b.iter(|| {
+        for (data, _) in data {
+            let mut slice = test::black_box(EndianSlice::new(data, gimli::NativeEndian));
+            let v = leb128::read::u16(&mut slice).unwrap();
+            test::black_box(v);
+        }
+    });
+}
+
 pub fn read_section(section: &str) -> Vec<u8> {
     let mut path = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| ".".into()));
     path.push("./fixtures/self/");

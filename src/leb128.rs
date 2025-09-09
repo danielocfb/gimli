@@ -67,6 +67,8 @@ pub mod read {
     use super::{low_bits_of_byte, CONTINUATION_BIT, SIGN_BIT};
     use crate::read::{Error, Reader, Result};
 
+    use core::convert::TryFrom;
+
     /// Read bytes until the LEB128 continuation bit is not set.
     pub fn skip<R: Reader>(r: &mut R) -> Result<()> {
         loop {
@@ -110,24 +112,7 @@ pub mod read {
     /// Read an LEB128 u16 from the given `Reader` and
     /// return it or an error if reading failed.
     pub fn u16<R: Reader>(r: &mut R) -> Result<u16> {
-        let byte = r.read_u8()?;
-        let mut result = u16::from(low_bits_of_byte(byte));
-        if byte & CONTINUATION_BIT == 0 {
-            return Ok(result);
-        }
-
-        let byte = r.read_u8()?;
-        result |= u16::from(low_bits_of_byte(byte)) << 7;
-        if byte & CONTINUATION_BIT == 0 {
-            return Ok(result);
-        }
-
-        let byte = r.read_u8()?;
-        if byte > 0x03 {
-            return Err(Error::BadUnsignedLeb128);
-        }
-        result += u16::from(byte) << 14;
-        Ok(result)
+        unsigned(r).and_then(|n| u16::try_from(n).map_err(|_e| Error::BadUnsignedLeb128))
     }
 
     /// Read a signed LEB128 number from the given `Reader` and
