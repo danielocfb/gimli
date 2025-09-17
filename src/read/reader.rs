@@ -371,12 +371,9 @@ pub trait Reader: Debug + Clone {
 
     /// Read a u8 array.
     #[inline]
-    fn read_u8_array<A>(&mut self) -> Result<A>
-    where
-        A: Sized + Default + AsMut<[u8]>,
-    {
-        let mut val = Default::default();
-        self.read_slice(<A as AsMut<[u8]>>::as_mut(&mut val))?;
+    fn read_u8_array<const N: usize>(&mut self) -> Result<[u8; N]> {
+        let mut val = [0u8; N];
+        self.read_slice(&mut val)?;
         Ok(val)
     }
 
