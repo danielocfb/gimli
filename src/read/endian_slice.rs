@@ -324,6 +324,49 @@ where
         Ok(String::from_utf8_lossy(self.slice))
     }
 
+    /// Read an unsigned LEB128 encoded integer.
+    fn read_uleb128(&mut self) -> Result<u64> {
+        let mut i = 0;
+        if i >= self.slice.len() {
+            return Err(Error::UnexpectedEof(self.offset_id()));
+        }
+
+        let byte = self.slice[i];
+        i += 1;
+        if byte & 0x80 == 0 {
+            self.slice = &self.slice[i..];
+            return Ok(u64::from(byte));
+        }
+        if i >= self.slice.len() {
+            return Err(Error::UnexpectedEof(self.offset_id()));
+        }
+
+        let mut result = u64::from(byte & 0x7F);
+        let mut shift = 7;
+
+        loop {
+            let byte = self.slice[i];
+            i += 1;
+            if shift == 63 && byte != 0x00 && byte != 0x01 {
+                self.slice = &self.slice[i..];
+                return Err(Error::BadUnsignedLeb128);
+            }
+
+            let low_bits = u64::from(byte & 0x7F);
+            result |= low_bits << shift;
+
+            if byte & 0x80 == 0 {
+                self.slice = &self.slice[i..];
+                return Ok(result);
+            }
+            if i >= self.slice.len() {
+                return Err(Error::UnexpectedEof(self.offset_id()));
+            }
+
+            shift += 7;
+        }
+    }
+
     #[inline]
     fn read_slice(&mut self, buf: &mut [MaybeUninit<u8>]) -> Result<()> {
         let slice = self.read_slice(buf.len())?;
