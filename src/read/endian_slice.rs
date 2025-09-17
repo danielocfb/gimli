@@ -96,9 +96,9 @@ where
         if self.slice.len() < len {
             Err(Error::UnexpectedEof(self.offset_id()))
         } else {
-            let val = &self.slice[..len];
-            self.slice = &self.slice[len..];
-            Ok(val)
+            let (first, second) = self.slice.split_at(len);
+            self.slice = second;
+            Ok(first)
         }
     }
 }
