@@ -3,6 +3,7 @@ use alloc::borrow::Cow;
 use core::convert::TryInto;
 use core::fmt::Debug;
 use core::hash::Hash;
+use core::mem::MaybeUninit;
 use core::ops::{Add, AddAssign, Sub};
 
 use crate::common::Format;
@@ -367,14 +368,14 @@ pub trait Reader: Debug + Clone {
     fn to_string_lossy(&self) -> Result<Cow<'_, str>>;
 
     /// Read exactly `buf.len()` bytes into `buf`.
-    fn read_slice(&mut self, buf: &mut [u8]) -> Result<()>;
+    fn read_slice(&mut self, buf: &mut [MaybeUninit<u8>]) -> Result<()>;
 
     /// Read a u8 array.
     #[inline]
     fn read_u8_array<const N: usize>(&mut self) -> Result<[u8; N]> {
-        let mut val = [0u8; N];
-        self.read_slice(&mut val)?;
-        Ok(val)
+        let mut val = MaybeUninit::<[u8; N]>::uninit();
+        self.read_slice(&mut val.as_bytes_mut())?;
+        Ok(unsafe { val.assume_init() })
     }
 
     /// Return true if the number of bytes remaining is zero.
@@ -467,8 +468,9 @@ pub trait Reader: Debug + Clone {
     /// Panics when nbytes < 1 or nbytes > 8
     #[inline]
     fn read_uint(&mut self, n: usize) -> Result<u64> {
-        let mut buf = [0; 8];
-        self.read_slice(&mut buf[..n])?;
+        let mut buf = MaybeUninit::<[u8; 8]>::uninit();
+        self.read_slice(&mut buf.as_bytes_mut()[..n])?;
+        let buf = unsafe { buf.assume_init() };
         Ok(self.endian().read_uint(&buf[..n]))
     }
 

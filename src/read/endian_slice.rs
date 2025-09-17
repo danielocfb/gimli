@@ -5,6 +5,7 @@ use alloc::borrow::Cow;
 #[cfg(feature = "read")]
 use alloc::string::String;
 use core::fmt;
+use core::mem::{transmute, MaybeUninit};
 use core::ops::{Deref, Range, RangeFrom, RangeTo};
 use core::str;
 
@@ -324,9 +325,9 @@ where
     }
 
     #[inline]
-    fn read_slice(&mut self, buf: &mut [u8]) -> Result<()> {
+    fn read_slice(&mut self, buf: &mut [MaybeUninit<u8>]) -> Result<()> {
         let slice = self.read_slice(buf.len())?;
-        buf.copy_from_slice(slice);
+        buf.copy_from_slice(unsafe { transmute(slice) });
         Ok(())
     }
 }

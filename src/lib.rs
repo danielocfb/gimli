@@ -40,6 +40,8 @@
 #![allow(clippy::derive_partial_eq_without_eq)]
 #![no_std]
 
+#![feature(maybe_uninit_as_bytes)]
+
 #[allow(unused_imports)]
 #[cfg(any(feature = "read", feature = "write"))]
 #[macro_use]

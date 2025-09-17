@@ -1,6 +1,7 @@
 #[cfg(feature = "read")]
 use alloc::borrow::Cow;
 use core::fmt::Debug;
+use core::mem::MaybeUninit;
 
 use crate::common::Format;
 use crate::read::{Reader, ReaderOffset, ReaderOffsetId, Result};
@@ -147,7 +148,7 @@ where
     }
 
     #[inline]
-    fn read_slice(&mut self, buf: &mut [u8]) -> Result<()> {
+    fn read_slice(&mut self, buf: &mut [MaybeUninit<u8>]) -> Result<()> {
         self.reader.read_slice(buf)
     }
 }

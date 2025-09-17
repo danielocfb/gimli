@@ -6,6 +6,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use core::fmt::Debug;
 use core::hash::{Hash, Hasher};
+use core::mem::{transmute, MaybeUninit};
 use core::ops::{Deref, Index, Range, RangeFrom, RangeTo};
 use core::slice;
 use core::str;
@@ -478,10 +479,10 @@ where
     }
 
     #[inline]
-    fn read_slice(&mut self, buf: &mut [u8]) -> Result<()> {
+    fn read_slice(&mut self, buf: &mut [MaybeUninit<u8>]) -> Result<()> {
         match self.range.read_slice(buf.len()) {
             Some(slice) => {
-                buf.copy_from_slice(slice);
+                buf.copy_from_slice(unsafe { transmute(slice) });
                 Ok(())
             }
             None => Err(Error::UnexpectedEof(self.offset_id())),
