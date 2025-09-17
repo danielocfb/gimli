@@ -79,6 +79,7 @@ pub mod read {
 
     /// Read an unsigned LEB128 number from the given `Reader` and
     /// return it or an error if reading failed.
+    #[inline(never)]
     pub fn unsigned<R: Reader>(r: &mut R) -> Result<u64> {
         // The first iteration of this loop is unpeeled for better code
         // gen for the statistically likely case of single byte values.
